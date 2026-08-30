@@ -3,16 +3,22 @@ package com.exelynt.booking.controller;
 import com.exelynt.booking.dto.ResourceRequest;
 import com.exelynt.booking.dto.ResourceResponse;
 import com.exelynt.booking.service.ResourceService;
+import com.exelynt.booking.util.PageableUtil;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.web.bind.annotation.*;
-import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/resources")
@@ -30,13 +36,13 @@ public class ResourceController {
     // ADMIN - CREATE RESOURCE
     // ============================================================
 
+    @Operation(
+            summary = "Create resource",
+            description = "Create a new resource. ADMIN only."
+    )
     @PostMapping
     public ResponseEntity<ResourceResponse> createResource(
-
-            @Valid
-            @RequestBody
-            ResourceRequest request
-
+            @Valid @RequestBody ResourceRequest request
     ) {
 
         ResourceResponse response =
@@ -49,9 +55,13 @@ public class ResourceController {
 
 
     // ============================================================
-    // USER + ADMIN - GET ALL RESOURCES
+    // USER / ADMIN - GET ALL RESOURCES
     // ============================================================
 
+    @Operation(
+            summary = "Get all resources",
+            description = "Get all resources with pagination and sorting."
+    )
     @GetMapping
     public ResponseEntity<Page<ResourceResponse>> getAllResources(
 
@@ -61,16 +71,15 @@ public class ResourceController {
             @RequestParam(defaultValue = "10")
             int size,
 
-            @RequestParam(defaultValue = "createdAt")
+            @RequestParam(defaultValue = "name")
             String sortBy,
 
-            @RequestParam(defaultValue = "desc")
+            @RequestParam(defaultValue = "asc")
             String direction
-
     ) {
 
         Pageable pageable =
-                createPageable(
+                PageableUtil.createPageable(
                         page,
                         size,
                         sortBy,
@@ -78,23 +87,22 @@ public class ResourceController {
                 );
 
         return ResponseEntity.ok(
-                resourceService.getAllResources(
-                        pageable
-                )
+                resourceService.getAllResources(pageable)
         );
     }
 
 
     // ============================================================
-    // USER + ADMIN - GET RESOURCE BY ID
+    // USER / ADMIN - GET RESOURCE BY ID
     // ============================================================
 
+    @Operation(
+            summary = "Get resource by ID",
+            description = "Get a resource using its ID."
+    )
     @GetMapping("/{id}")
     public ResponseEntity<ResourceResponse> getResourceById(
-
-            @PathVariable
-            Long id
-
+            @PathVariable Long id
     ) {
 
         return ResponseEntity.ok(
@@ -107,16 +115,18 @@ public class ResourceController {
     // ADMIN - UPDATE RESOURCE
     // ============================================================
 
+    @Operation(
+            summary = "Update resource",
+            description = "Update an existing resource. ADMIN only."
+    )
     @PutMapping("/{id}")
     public ResponseEntity<ResourceResponse> updateResource(
 
-            @PathVariable
-            Long id,
+            @PathVariable Long id,
 
             @Valid
             @RequestBody
             ResourceRequest request
-
     ) {
 
         return ResponseEntity.ok(
@@ -132,12 +142,13 @@ public class ResourceController {
     // ADMIN - DELETE RESOURCE
     // ============================================================
 
+    @Operation(
+            summary = "Delete resource",
+            description = "Delete an existing resource. ADMIN only."
+    )
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteResource(
-
-            @PathVariable
-            Long id
-
+            @PathVariable Long id
     ) {
 
         resourceService.deleteResource(id);
@@ -145,45 +156,5 @@ public class ResourceController {
         return ResponseEntity
                 .noContent()
                 .build();
-    }
-
-
-    // ============================================================
-    // CREATE PAGEABLE
-    // ============================================================
-
-    private Pageable createPageable(
-
-            int page,
-
-            int size,
-
-            String sortBy,
-
-            String direction
-
-    ) {
-
-        if (page < 0) {
-            page = 0;
-        }
-
-        if (size < 1 || size > 100) {
-            size = 10;
-        }
-
-        Sort.Direction sortDirection =
-                direction.equalsIgnoreCase("asc")
-                        ? Sort.Direction.ASC
-                        : Sort.Direction.DESC;
-
-        return PageRequest.of(
-                page,
-                size,
-                Sort.by(
-                        sortDirection,
-                        sortBy
-                )
-        );
     }
 }

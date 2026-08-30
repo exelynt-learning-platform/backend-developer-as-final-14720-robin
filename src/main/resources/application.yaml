@@ -11,15 +11,30 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+
     show-sql: true
+
     open-in-view: false
+
     properties:
       hibernate:
         format_sql: true
 
+
 jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  secret: ${JWT_SECRET}
   expiration: 3600000
+
+
+seed:
+  admin:
+    username: ${SEED_ADMIN_USERNAME}
+    password: ${SEED_ADMIN_PASSWORD}
+
+  user:
+    username: ${SEED_USER_USERNAME}
+    password: ${SEED_USER_PASSWORD}
+
 
 springdoc:
   api-docs:
@@ -27,8 +42,11 @@ springdoc:
 
   swagger-ui:
     path: /swagger-ui.html
+
     operations-sorter: method
+
     tags-sorter: alpha
 
   default-consumes-media-type: application/json
+
   default-produces-media-type: application/json

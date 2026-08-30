@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+
 import java.time.Duration;
 import java.time.LocalDateTime;
 
@@ -40,8 +41,11 @@ import java.time.LocalDateTime;
 @Transactional
 public class ReservationService {
 
+
     private final ReservationRepository reservationRepository;
+
     private final ResourceRepository resourceRepository;
+
     private final UserRepository userRepository;
 
 
@@ -58,23 +62,28 @@ public class ReservationService {
                 request.getEndTime()
         );
 
-        String username = getAuthenticatedUsername();
 
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new BadRequestException(
-                                "Authenticated user not found"
-                        )
-                );
+        /*
+         * User identity comes ONLY from JWT.
+         */
+        String username =
+                getAuthenticatedUsername();
 
-        Resource resource = resourceRepository
-                .findById(request.getResourceId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Resource not found with id: "
-                                        + request.getResourceId()
-                        )
-                );
+
+        User user =
+                getUserByUsername(username);
+
+
+        Resource resource =
+                resourceRepository
+                        .findById(request.getResourceId())
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Resource not found with id: "
+                                                + request.getResourceId()
+                                )
+                        );
+
 
         if (!resource.isAvailable()) {
 
@@ -83,13 +92,16 @@ public class ReservationService {
             );
         }
 
+
         boolean overlapping =
-                reservationRepository.existsOverlappingReservation(
-                        resource.getId(),
-                        request.getStartTime(),
-                        request.getEndTime(),
-                        ReservationStatus.CANCELLED
-                );
+                reservationRepository
+                        .existsOverlappingReservation(
+                                resource.getId(),
+                                request.getStartTime(),
+                                request.getEndTime(),
+                                ReservationStatus.CANCELLED
+                        );
+
 
         if (overlapping) {
 
@@ -98,23 +110,29 @@ public class ReservationService {
             );
         }
 
-        BigDecimal price = calculatePrice(
-                resource.getPricePerHour(),
-                request.getStartTime(),
-                request.getEndTime()
-        );
 
-        Reservation reservation = Reservation.builder()
-                .resource(resource)
-                .user(user)
-                .startTime(request.getStartTime())
-                .endTime(request.getEndTime())
-                .price(price)
-                .status(ReservationStatus.PENDING)
-                .build();
+        BigDecimal price =
+                calculatePrice(
+                        resource.getPricePerHour(),
+                        request.getStartTime(),
+                        request.getEndTime()
+                );
+
+
+        Reservation reservation =
+                Reservation.builder()
+                        .resource(resource)
+                        .user(user)
+                        .startTime(request.getStartTime())
+                        .endTime(request.getEndTime())
+                        .price(price)
+                        .status(ReservationStatus.PENDING)
+                        .build();
+
 
         Reservation savedReservation =
                 reservationRepository.save(reservation);
+
 
         return mapToResponse(savedReservation);
     }
@@ -129,12 +147,18 @@ public class ReservationService {
             Pageable pageable
     ) {
 
-        String username = getAuthenticatedUsername();
+        String username =
+                getAuthenticatedUsername();
 
-        User user = getUserByUsername(username);
+        User user =
+                getUserByUsername(username);
+
 
         return reservationRepository
-                .findByUserId(user.getId(), pageable)
+                .findByUserId(
+                        user.getId(),
+                        pageable
+                )
                 .map(this::mapToResponse);
     }
 
@@ -151,26 +175,39 @@ public class ReservationService {
             Pageable pageable
     ) {
 
-        validatePriceRange(minPrice, maxPrice);
+        validatePriceRange(
+                minPrice,
+                maxPrice
+        );
 
-        String username = getAuthenticatedUsername();
 
-        User user = getUserByUsername(username);
+        String username =
+                getAuthenticatedUsername();
+
+
+        User user =
+                getUserByUsername(username);
+
+
+        Long userId = user.getId();
+
 
         Page<Reservation> reservations;
+
 
         if (status != null
                 && minPrice != null
                 && maxPrice != null) {
 
             reservations =
-                    reservationRepository.findByUserIdAndStatusAndPriceBetween(
-                            user.getId(),
-                            status,
-                            minPrice,
-                            maxPrice,
-                            pageable
-                    );
+                    reservationRepository
+                            .findByUserIdAndStatusAndPriceBetween(
+                                    userId,
+                                    status,
+                                    minPrice,
+                                    maxPrice,
+                                    pageable
+                            );
 
         } else if (status != null
                 && minPrice != null) {
@@ -178,7 +215,7 @@ public class ReservationService {
             reservations =
                     reservationRepository
                             .findByUserIdAndStatusAndPriceGreaterThanEqual(
-                                    user.getId(),
+                                    userId,
                                     status,
                                     minPrice,
                                     pageable
@@ -190,7 +227,7 @@ public class ReservationService {
             reservations =
                     reservationRepository
                             .findByUserIdAndStatusAndPriceLessThanEqual(
-                                    user.getId(),
+                                    userId,
                                     status,
                                     maxPrice,
                                     pageable
@@ -202,7 +239,7 @@ public class ReservationService {
             reservations =
                     reservationRepository
                             .findByUserIdAndPriceBetween(
-                                    user.getId(),
+                                    userId,
                                     minPrice,
                                     maxPrice,
                                     pageable
@@ -211,18 +248,19 @@ public class ReservationService {
         } else if (status != null) {
 
             reservations =
-                    reservationRepository.findByUserIdAndStatus(
-                            user.getId(),
-                            status,
-                            pageable
-                    );
+                    reservationRepository
+                            .findByUserIdAndStatus(
+                                    userId,
+                                    status,
+                                    pageable
+                            );
 
         } else if (minPrice != null) {
 
             reservations =
                     reservationRepository
                             .findByUserIdAndPriceGreaterThanEqual(
-                                    user.getId(),
+                                    userId,
                                     minPrice,
                                     pageable
                             );
@@ -232,7 +270,7 @@ public class ReservationService {
             reservations =
                     reservationRepository
                             .findByUserIdAndPriceLessThanEqual(
-                                    user.getId(),
+                                    userId,
                                     maxPrice,
                                     pageable
                             );
@@ -240,13 +278,17 @@ public class ReservationService {
         } else {
 
             reservations =
-                    reservationRepository.findByUserId(
-                            user.getId(),
-                            pageable
-                    );
+                    reservationRepository
+                            .findByUserId(
+                                    userId,
+                                    pageable
+                            );
         }
 
-        return reservations.map(this::mapToResponse);
+
+        return reservations.map(
+                this::mapToResponse
+        );
     }
 
 
@@ -259,16 +301,23 @@ public class ReservationService {
             Long id
     ) {
 
-        Reservation reservation = findReservation(id);
+        Reservation reservation =
+                findReservation(id);
 
-        String username = getAuthenticatedUsername();
 
-        if (!reservation.getUser().getUsername().equals(username)) {
+        String username =
+                getAuthenticatedUsername();
+
+
+        if (!reservation.getUser()
+                .getUsername()
+                .equals(username)) {
 
             throw new ReservationNotFoundException(
                     "Reservation not found with id: " + id
             );
         }
+
 
         return mapToResponse(reservation);
     }
@@ -301,21 +350,27 @@ public class ReservationService {
             Pageable pageable
     ) {
 
-        validatePriceRange(minPrice, maxPrice);
+        validatePriceRange(
+                minPrice,
+                maxPrice
+        );
+
 
         Page<Reservation> reservations;
+
 
         if (status != null
                 && minPrice != null
                 && maxPrice != null) {
 
             reservations =
-                    reservationRepository.findByStatusAndPriceBetween(
-                            status,
-                            minPrice,
-                            maxPrice,
-                            pageable
-                    );
+                    reservationRepository
+                            .findByStatusAndPriceBetween(
+                                    status,
+                                    minPrice,
+                                    maxPrice,
+                                    pageable
+                            );
 
         } else if (status != null
                 && minPrice != null) {
@@ -343,19 +398,21 @@ public class ReservationService {
                 && maxPrice != null) {
 
             reservations =
-                    reservationRepository.findByPriceBetween(
-                            minPrice,
-                            maxPrice,
-                            pageable
-                    );
+                    reservationRepository
+                            .findByPriceBetween(
+                                    minPrice,
+                                    maxPrice,
+                                    pageable
+                            );
 
         } else if (status != null) {
 
             reservations =
-                    reservationRepository.findByStatus(
-                            status,
-                            pageable
-                    );
+                    reservationRepository
+                            .findByStatus(
+                                    status,
+                                    pageable
+                            );
 
         } else if (minPrice != null) {
 
@@ -378,10 +435,14 @@ public class ReservationService {
         } else {
 
             reservations =
-                    reservationRepository.findAll(pageable);
+                    reservationRepository
+                            .findAll(pageable);
         }
 
-        return reservations.map(this::mapToResponse);
+
+        return reservations.map(
+                this::mapToResponse
+        );
     }
 
 
@@ -409,9 +470,6 @@ public class ReservationService {
             ReservationUpdateRequest request
     ) {
 
-        Reservation reservation =
-                findReservation(id);
-
         if (request.getStatus() == null) {
 
             throw new BadRequestException(
@@ -419,14 +477,21 @@ public class ReservationService {
             );
         }
 
+
+        Reservation reservation =
+                findReservation(id);
+
+
         reservation.setStatus(
                 request.getStatus()
         );
 
-        Reservation updatedReservation =
-                reservationRepository.save(reservation);
 
-        return mapToResponse(updatedReservation);
+        return mapToResponse(
+                reservationRepository.save(
+                        reservation
+                )
+        );
     }
 
 
@@ -439,7 +504,9 @@ public class ReservationService {
         Reservation reservation =
                 findReservation(id);
 
-        reservationRepository.delete(reservation);
+        reservationRepository.delete(
+                reservation
+        );
     }
 
 
@@ -447,13 +514,16 @@ public class ReservationService {
     // FIND RESERVATION
     // ============================================================
 
-    private Reservation findReservation(Long id) {
+    private Reservation findReservation(
+            Long id
+    ) {
 
         return reservationRepository
                 .findById(id)
                 .orElseThrow(() ->
                         new ReservationNotFoundException(
-                                "Reservation not found with id: " + id
+                                "Reservation not found with id: "
+                                        + id
                         )
                 );
     }
@@ -467,7 +537,8 @@ public class ReservationService {
             String username
     ) {
 
-        return userRepository.findByUsername(username)
+        return userRepository
+                .findByUsername(username)
                 .orElseThrow(() ->
                         new BadRequestException(
                                 "Authenticated user not found"
@@ -485,24 +556,19 @@ public class ReservationService {
             LocalDateTime endTime
     ) {
 
-        if (startTime == null || endTime == null) {
+        if (startTime == null
+                || endTime == null) {
 
             throw new BadRequestException(
                     "Start time and end time are required"
             );
         }
 
+
         if (!startTime.isBefore(endTime)) {
 
             throw new BadRequestException(
                     "Start time must be before end time"
-            );
-        }
-
-        if (startTime.isBefore(LocalDateTime.now())) {
-
-            throw new BadRequestException(
-                    "Start time cannot be in the past"
             );
         }
     }
@@ -518,20 +584,26 @@ public class ReservationService {
     ) {
 
         if (minPrice != null
-                && minPrice.compareTo(BigDecimal.ZERO) < 0) {
+                && minPrice.compareTo(
+                BigDecimal.ZERO
+        ) < 0) {
 
             throw new BadRequestException(
                     "Minimum price cannot be negative"
             );
         }
 
+
         if (maxPrice != null
-                && maxPrice.compareTo(BigDecimal.ZERO) < 0) {
+                && maxPrice.compareTo(
+                BigDecimal.ZERO
+        ) < 0) {
 
             throw new BadRequestException(
                     "Maximum price cannot be negative"
             );
         }
+
 
         if (minPrice != null
                 && maxPrice != null
@@ -555,18 +627,22 @@ public class ReservationService {
     ) {
 
         if (pricePerHour == null
-                || pricePerHour.compareTo(BigDecimal.ZERO) <= 0) {
+                || pricePerHour.compareTo(
+                BigDecimal.ZERO
+        ) < 0) {
 
             throw new BadRequestException(
                     "Resource price per hour must be valid"
             );
         }
 
+
         long minutes =
                 Duration.between(
                         startTime,
                         endTime
                 ).toMinutes();
+
 
         BigDecimal durationInHours =
                 BigDecimal.valueOf(minutes)
@@ -575,6 +651,7 @@ public class ReservationService {
                                 4,
                                 RoundingMode.HALF_UP
                         );
+
 
         return pricePerHour
                 .multiply(durationInHours)
@@ -596,6 +673,7 @@ public class ReservationService {
                         .getContext()
                         .getAuthentication();
 
+
         if (authentication == null
                 || !authentication.isAuthenticated()) {
 
@@ -603,6 +681,7 @@ public class ReservationService {
                     "Authenticated user is required"
             );
         }
+
 
         return authentication.getName();
     }
@@ -615,6 +694,11 @@ public class ReservationService {
     private ReservationResponse mapToResponse(
             Reservation reservation
     ) {
+
+        /*
+         * Resource and User are guaranteed to be initialized
+         * by ReservationRepository's @EntityGraph.
+         */
 
         return ReservationResponse.builder()
 

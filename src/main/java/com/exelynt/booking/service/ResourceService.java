@@ -54,9 +54,7 @@ public class ResourceService {
     // ============================================================
 
     @Transactional(readOnly = true)
-    public Page<ResourceResponse> getAllResources(
-            Pageable pageable
-    ) {
+    public Page<ResourceResponse> getAllResources(Pageable pageable) {
 
         return resourceRepository
                 .findAll(pageable)

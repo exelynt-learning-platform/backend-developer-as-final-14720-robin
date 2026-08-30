@@ -5,16 +5,17 @@ import com.exelynt.booking.dto.ReservationResponse;
 import com.exelynt.booking.dto.ReservationUpdateRequest;
 import com.exelynt.booking.enums.ReservationStatus;
 import com.exelynt.booking.service.ReservationService;
+import com.exelynt.booking.util.PageableUtil;
 
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +41,10 @@ public class ReservationController {
     // CREATE RESERVATION
     // ============================================================
 
+    @Operation(
+            summary = "Create reservation",
+            description = "Create a reservation for the authenticated user"
+    )
     @PostMapping
     public ResponseEntity<ReservationResponse> createReservation(
             @Valid @RequestBody ReservationRequest request
@@ -58,6 +63,10 @@ public class ReservationController {
     // USER - GET OWN RESERVATIONS
     // ============================================================
 
+    @Operation(
+            summary = "Get my reservations",
+            description = "Get reservations belonging to the authenticated user"
+    )
     @GetMapping("/my")
     public ResponseEntity<Page<ReservationResponse>> getMyReservations(
 
@@ -84,12 +93,13 @@ public class ReservationController {
     ) {
 
         Pageable pageable =
-                createPageable(
+                PageableUtil.createPageable(
                         page,
                         size,
                         sortBy,
                         direction
                 );
+
 
         return ResponseEntity.ok(
                 reservationService.getMyReservations(
@@ -106,6 +116,9 @@ public class ReservationController {
     // USER - GET OWN RESERVATION BY ID
     // ============================================================
 
+    @Operation(
+            summary = "Get my reservation by ID"
+    )
     @GetMapping("/my/{id}")
     public ResponseEntity<ReservationResponse> getMyReservationById(
             @PathVariable Long id
@@ -121,6 +134,10 @@ public class ReservationController {
     // ADMIN - GET ALL RESERVATIONS
     // ============================================================
 
+    @Operation(
+            summary = "Get all reservations",
+            description = "ADMIN only. Supports filtering, pagination and sorting"
+    )
     @GetMapping
     public ResponseEntity<Page<ReservationResponse>> getAllReservations(
 
@@ -147,12 +164,13 @@ public class ReservationController {
     ) {
 
         Pageable pageable =
-                createPageable(
+                PageableUtil.createPageable(
                         page,
                         size,
                         sortBy,
                         direction
                 );
+
 
         return ResponseEntity.ok(
                 reservationService.getAllReservations(
@@ -169,6 +187,10 @@ public class ReservationController {
     // ADMIN - GET RESERVATION BY ID
     // ============================================================
 
+    @Operation(
+            summary = "Get reservation by ID",
+            description = "ADMIN only"
+    )
     @GetMapping("/{id}")
     public ResponseEntity<ReservationResponse> getReservationById(
             @PathVariable Long id
@@ -184,6 +206,10 @@ public class ReservationController {
     // ADMIN - UPDATE RESERVATION
     // ============================================================
 
+    @Operation(
+            summary = "Update reservation status",
+            description = "ADMIN only"
+    )
     @PutMapping("/{id}")
     public ResponseEntity<ReservationResponse> updateReservation(
 
@@ -207,6 +233,10 @@ public class ReservationController {
     // ADMIN - DELETE RESERVATION
     // ============================================================
 
+    @Operation(
+            summary = "Delete reservation",
+            description = "ADMIN only"
+    )
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteReservation(
             @PathVariable Long id
@@ -217,40 +247,5 @@ public class ReservationController {
         return ResponseEntity
                 .noContent()
                 .build();
-    }
-
-
-    // ============================================================
-    // CREATE PAGEABLE
-    // ============================================================
-
-    private Pageable createPageable(
-            int page,
-            int size,
-            String sortBy,
-            String direction
-    ) {
-
-        if (page < 0) {
-            page = 0;
-        }
-
-        if (size < 1 || size > 100) {
-            size = 10;
-        }
-
-        Sort.Direction sortDirection =
-                direction.equalsIgnoreCase("asc")
-                        ? Sort.Direction.ASC
-                        : Sort.Direction.DESC;
-
-        return PageRequest.of(
-                page,
-                size,
-                Sort.by(
-                        sortDirection,
-                        sortBy
-                )
-        );
     }
 }

@@ -3,41 +3,83 @@ package com.exelynt.booking.config;
 import com.exelynt.booking.entity.User;
 import com.exelynt.booking.enums.Role;
 import com.exelynt.booking.repository.UserRepository;
+
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.boot.CommandLineRunner;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
+
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class DataInitializer implements CommandLineRunner {
+public class DataInitializer
+        implements CommandLineRunner {
+
 
     private final UserRepository userRepository;
+
     private final PasswordEncoder passwordEncoder;
+
+
+    @Value("${seed.admin.username:admin}")
+    private String adminUsername;
+
+
+    @Value("${seed.admin.password}")
+    private String adminPassword;
+
+
+    @Value("${seed.user.username:user}")
+    private String userUsername;
+
+
+    @Value("${seed.user.password}")
+    private String userPassword;
+
 
     @Override
     public void run(String... args) {
 
-        if (!userRepository.existsByUsername("admin")) {
+        createUserIfNotExists(
+                adminUsername,
+                adminPassword,
+                Role.ADMIN
+        );
 
-            User admin = User.builder()
-                    .username("admin")
-                    .password(passwordEncoder.encode("Admin@123"))
-                    .role(Role.ADMIN)
-                    .build();
 
-            userRepository.save(admin);
+        createUserIfNotExists(
+                userUsername,
+                userPassword,
+                Role.USER
+        );
+    }
+
+
+    private void createUserIfNotExists(
+            String username,
+            String password,
+            Role role
+    ) {
+
+        if (userRepository.existsByUsername(username)) {
+            return;
         }
 
-        if (!userRepository.existsByUsername("user")) {
 
-            User user = User.builder()
-                    .username("user")
-                    .password(passwordEncoder.encode("User@123"))
-                    .role(Role.USER)
-                    .build();
+        User user =
+                User.builder()
+                        .username(username)
+                        .password(
+                                passwordEncoder.encode(password)
+                        )
+                        .role(role)
+                        .build();
 
-            userRepository.save(user);
-        }
+
+        userRepository.save(user);
     }
 }
