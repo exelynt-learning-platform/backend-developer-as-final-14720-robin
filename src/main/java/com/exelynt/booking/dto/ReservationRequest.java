@@ -1,23 +1,18 @@
 package com.exelynt.booking.dto;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Positive;
+
 import lombok.*;
 
-
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class ReservationRequest {
 
     @NotNull(message = "Resource ID is required")
-    @Positive(message = "Resource ID must be positive")
     private Long resourceId;
 
     @NotNull(message = "Start time is required")
@@ -25,9 +20,4 @@ public class ReservationRequest {
 
     @NotNull(message = "End time is required")
     private LocalDateTime endTime;
-
-    @NotNull(message = "Price is required")
-    @DecimalMin(value = "0.01", message = "Price must be greater than zero")
-    @Digits(integer = 10, fraction = 2, message = "Price must have at most 10 integer digits and 2 decimal places")
-    private BigDecimal price;
 }

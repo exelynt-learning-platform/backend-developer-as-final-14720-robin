@@ -1,162 +1,182 @@
 package com.exelynt.booking.exception;
 
-import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+
+import org.springframework.dao.DataIntegrityViolationException;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.converter.HttpMessageNotReadableException;
-
-import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.http.ResponseEntity;
 
 import org.springframework.web.bind.MethodArgumentNotValidException;
+
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /*
-     * Handles resource not found errors.
-     *
-     * Example:
-     * GET /api/resources/999
-     */
+
+    // ============================================================
+    // RESOURCE NOT FOUND
+    // ============================================================
+
     @ExceptionHandler(ResourceNotFoundException.class)
-    public org.springframework.http.ResponseEntity<ApiErrorResponse> handleResourceNotFound(
-            ResourceNotFoundException exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleResourceNotFound(
+            ResourceNotFoundException exception
     ) {
 
-        ApiErrorResponse response = ApiErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.NOT_FOUND.value())
-                .error("Not Found")
-                .message(exception.getMessage())
-                .path(request.getRequestURI())
-                .build();
-
-        return org.springframework.http.ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(response);
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage()
+        );
     }
 
 
-    /*
-     * Handles @Valid validation errors.
-     *
-     * Example:
-     * name = ""
-     * pricePerHour = -10
-     */
+    // ============================================================
+    // RESERVATION NOT FOUND
+    // ============================================================
+
+    @ExceptionHandler(ReservationNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleReservationNotFound(
+            ReservationNotFoundException exception
+    ) {
+
+        return buildResponse(
+                HttpStatus.NOT_FOUND,
+                exception.getMessage()
+        );
+    }
+
+
+    // ============================================================
+    // RESOURCE ALREADY BOOKED
+    // ============================================================
+
+    @ExceptionHandler(ReservationConflictException.class)
+    public ResponseEntity<ErrorResponse> handleReservationConflict(
+            ReservationConflictException exception
+    ) {
+
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
+        );
+    }
+
+
+    // ============================================================
+    // VALIDATION ERRORS
+    // ============================================================
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public org.springframework.http.ResponseEntity<ApiErrorResponse> handleValidationException(
-            MethodArgumentNotValidException exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleValidationErrors(
+            MethodArgumentNotValidException exception
     ) {
 
-        Map<String, String> errors = new LinkedHashMap<>();
-
-        exception.getBindingResult()
+        String message = exception
+                .getBindingResult()
                 .getFieldErrors()
-                .forEach(error ->
-                        errors.put(
-                                error.getField(),
-                                error.getDefaultMessage()
-                        )
-                );
+                .stream()
+                .map(error ->
+                        error.getField()
+                                + ": "
+                                + error.getDefaultMessage()
+                )
+                .collect(Collectors.joining(", "));
 
-        ApiErrorResponse response = ApiErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("Validation Failed")
-                .message("Request validation failed")
-                .path(request.getRequestURI())
-                .validationErrors(errors)
-                .build();
-
-        return org.springframework.http.ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                message
+        );
     }
 
 
-    /*
-     * Handles invalid username/password.
-     */
-    @ExceptionHandler(BadCredentialsException.class)
-    public org.springframework.http.ResponseEntity<ApiErrorResponse> handleBadCredentials(
-            BadCredentialsException exception,
-            HttpServletRequest request
+    // ============================================================
+    // CONSTRAINT VIOLATION
+    // ============================================================
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(
+            ConstraintViolationException exception
     ) {
 
-        ApiErrorResponse response = ApiErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.UNAUTHORIZED.value())
-                .error("Unauthorized")
-                .message("Invalid username or password")
-                .path(request.getRequestURI())
-                .build();
-
-        return org.springframework.http.ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(response);
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage()
+        );
     }
 
 
-    /*
-     * Handles malformed JSON or invalid data types.
-     *
-     * Example:
-     *
-     * {
-     *     "pricePerHour": "abc"
-     * }
-     */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public org.springframework.http.ResponseEntity<ApiErrorResponse> handleMalformedJson(
-            HttpMessageNotReadableException exception,
-            HttpServletRequest request
+    // ============================================================
+    // DATABASE CONSTRAINT ERROR
+    // ============================================================
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException exception
     ) {
 
-        ApiErrorResponse response = ApiErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("Bad Request")
-                .message("Malformed or invalid request body")
-                .path(request.getRequestURI())
-                .build();
-
-        return org.springframework.http.ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(response);
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                "Database constraint violation"
+        );
     }
 
 
-    /*
-     * Handles unexpected application errors.
-     *
-     * We intentionally do not expose the internal exception
-     * message to the client.
-     */
+    // ============================================================
+    // ILLEGAL ARGUMENT
+    // ============================================================
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorResponse> handleIllegalArgument(
+            IllegalArgumentException exception
+    ) {
+
+        return buildResponse(
+                HttpStatus.BAD_REQUEST,
+                exception.getMessage()
+        );
+    }
+
+
+    // ============================================================
+    // GENERIC EXCEPTION
+    // ============================================================
+
     @ExceptionHandler(Exception.class)
-    public org.springframework.http.ResponseEntity<ApiErrorResponse> handleGeneralException(
-            Exception exception,
-            HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleGenericException(
+            Exception exception
     ) {
 
-        ApiErrorResponse response = ApiErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
-                .error("Internal Server Error")
-                .message("An unexpected error occurred")
-                .path(request.getRequestURI())
-                .build();
+        return buildResponse(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "An unexpected error occurred"
+        );
+    }
 
-        return org.springframework.http.ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
+
+    // ============================================================
+    // BUILD ERROR RESPONSE
+    // ============================================================
+
+    private ResponseEntity<ErrorResponse> buildResponse(
+            HttpStatus status,
+            String message
+    ) {
+
+        ErrorResponse response =
+                ErrorResponse.builder()
+                        .status(status.value())
+                        .error(status.getReasonPhrase())
+                        .message(message)
+                        .timestamp(LocalDateTime.now())
+                        .build();
+
+        return ResponseEntity
+                .status(status)
                 .body(response);
     }
 }

@@ -4,6 +4,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -16,18 +17,30 @@ import java.math.BigDecimal;
 public class ResourceRequest {
 
     @NotBlank(message = "Resource name is required")
-    @Size(max = 100, message = "Resource name must not exceed 100 characters")
+    @Size(
+            max = 100,
+            message = "Resource name must not exceed 100 characters"
+    )
     private String name;
 
-    @Size(max = 500, message = "Description must not exceed 500 characters")
+    @Size(
+            max = 500,
+            message = "Description must not exceed 500 characters"
+    )
     private String description;
 
     @NotBlank(message = "Resource type is required")
-    @Size(max = 50, message = "Resource type must not exceed 50 characters")
+    @Size(
+            max = 50,
+            message = "Resource type must not exceed 50 characters"
+    )
     private String type;
 
     @NotBlank(message = "Location is required")
-    @Size(max = 150, message = "Location must not exceed 150 characters")
+    @Size(
+            max = 150,
+            message = "Location must not exceed 150 characters"
+    )
     private String location;
 
     @NotNull(message = "Price per hour is required")

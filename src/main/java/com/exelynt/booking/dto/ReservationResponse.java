@@ -8,26 +8,18 @@ import java.time.LocalDateTime;
 
 @Getter
 @Setter
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class ReservationResponse {
 
     private Long id;
-
-    private Long userId;
-    private String username;
-
     private Long resourceId;
     private String resourceName;
-
+    private Long userId;
+    private String username;
     private LocalDateTime startTime;
     private LocalDateTime endTime;
-
     private BigDecimal price;
-
     private ReservationStatus status;
-
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
 }

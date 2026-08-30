@@ -1,6 +1,9 @@
 package com.exelynt.booking.config;
 
 import com.exelynt.booking.security.JwtAuthenticationFilter;
+import com.exelynt.booking.service.CustomUserDetailsService;
+
+import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,11 +18,9 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-
 import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -27,10 +28,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-
-import com.exelynt.booking.service.CustomUserDetailsService;
-
-import jakarta.servlet.http.HttpServletResponse;
 
 @Configuration
 @EnableMethodSecurity
@@ -42,43 +39,41 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
 
-    /*
-     * Password encoder
-     *
-     * BCrypt is required by the assignment.
-     */
+    // ============================================================
+    // PASSWORD ENCODER
+    // ============================================================
+
     @Bean
     public PasswordEncoder passwordEncoder() {
+
         return new BCryptPasswordEncoder();
     }
 
 
-    /*
-     * Authentication provider
-     *
-     * Uses our database-backed CustomUserDetailsService.
-     */
-//    @Bean
-//    public AuthenticationProvider authenticationProvider() {
-//
-//        DaoAuthenticationProvider provider =
-//                new DaoAuthenticationProvider();
-//
-//        provider.setUserDetailsService(customUserDetailsService);
-//        provider.setPasswordEncoder(passwordEncoder());
-//
-//        return provider;
-//    }
+    // ============================================================
+    // AUTHENTICATION PROVIDER
+    // ============================================================
+
     @Bean
     public AuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(customUserDetailsService);
-        provider.setPasswordEncoder(passwordEncoder());
+
+        DaoAuthenticationProvider provider =
+                new DaoAuthenticationProvider(
+                        customUserDetailsService
+                );
+
+        provider.setPasswordEncoder(
+                passwordEncoder()
+        );
+
         return provider;
     }
 
-    /*
-     * Authentication manager
-     */
+
+    // ============================================================
+    // AUTHENTICATION MANAGER
+    // ============================================================
+
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration
@@ -88,9 +83,10 @@ public class SecurityConfig {
     }
 
 
-    /*
-     * Main Spring Security configuration.
-     */
+    // ============================================================
+    // SECURITY FILTER CHAIN
+    // ============================================================
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http
@@ -98,16 +94,17 @@ public class SecurityConfig {
 
         http
 
-                /*
-                 * JWT authentication is stateless,
-                 * therefore CSRF is disabled.
-                 */
+                // -------------------------------------------------
+                // CSRF
+                // -------------------------------------------------
+
                 .csrf(csrf -> csrf.disable())
 
 
-                /*
-                 * No HTTP session should be created.
-                 */
+                // -------------------------------------------------
+                // STATELESS JWT SESSION
+                // -------------------------------------------------
+
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
@@ -115,86 +112,143 @@ public class SecurityConfig {
                 )
 
 
-                /*
-                 * Authentication provider.
-                 */
-                .authenticationProvider(authenticationProvider())
+                // -------------------------------------------------
+                // AUTHENTICATION PROVIDER
+                // -------------------------------------------------
+
+                .authenticationProvider(
+                        authenticationProvider()
+                )
 
 
-                /*
-                 * Authorization rules.
-                 */
+                // -------------------------------------------------
+                // AUTHORIZATION
+                // -------------------------------------------------
+
                 .authorizeHttpRequests(auth -> auth
 
-                        /*
-                         * Login does not require JWT.
-                         */
+                        // =================================================
+                        // AUTHENTICATION
+                        // =================================================
+
                         .requestMatchers(
                                 "/auth/login"
                         ).permitAll()
 
 
-                        /*
-                         * Swagger/OpenAPI endpoints.
-                         */
+                        // =================================================
+                        // SWAGGER / OPENAPI
+                        // =================================================
+
                         .requestMatchers(
-                                "/swagger-ui/**",
                                 "/swagger-ui.html",
+                                "/swagger-ui/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
 
 
-                        /*
-                         * USER and ADMIN can READ resources.
-                         */
+                        // =================================================
+                        // RESOURCES
+                        // =================================================
+
+                        // USER + ADMIN → READ
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/resources",
                                 "/api/resources/**"
-                        ).hasAnyRole("USER", "ADMIN")
+                        ).hasAnyRole(
+                                "USER",
+                                "ADMIN"
+                        )
 
 
-                        /*
-                         * Only ADMIN can create resources.
-                         */
+                        // ADMIN → CREATE
                         .requestMatchers(
                                 HttpMethod.POST,
+                                "/api/resources",
                                 "/api/resources/**"
                         ).hasRole("ADMIN")
 
 
-                        /*
-                         * Only ADMIN can update resources.
-                         */
+                        // ADMIN → UPDATE
                         .requestMatchers(
                                 HttpMethod.PUT,
+                                "/api/resources",
                                 "/api/resources/**"
                         ).hasRole("ADMIN")
 
 
-                        /*
-                         * Only ADMIN can delete resources.
-                         */
+                        // ADMIN → DELETE
                         .requestMatchers(
                                 HttpMethod.DELETE,
+                                "/api/resources",
                                 "/api/resources/**"
                         ).hasRole("ADMIN")
 
 
-                        /*
-                         * Everything else requires authentication.
-                         */
+                        // =================================================
+                        // RESERVATIONS
+                        // =================================================
+
+                        // USER → CREATE RESERVATION
+                        // ADMIN → CREATE RESERVATION
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/reservations"
+                        ).hasAnyRole(
+                                "USER",
+                                "ADMIN"
+                        )
+
+
+                        // USER → OWN RESERVATIONS
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/reservations/my",
+                                "/api/reservations/my/**"
+                        ).hasRole("USER")
+
+
+                        // ADMIN → ALL RESERVATIONS
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/reservations",
+                                "/api/reservations/**"
+                        ).hasRole("ADMIN")
+
+
+                        // ADMIN → UPDATE RESERVATION
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/reservations/**"
+                        ).hasRole("ADMIN")
+
+
+                        // ADMIN → DELETE RESERVATION
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/reservations/**"
+                        ).hasRole("ADMIN")
+
+
+                        // =================================================
+                        // EVERYTHING ELSE
+                        // =================================================
+
                         .anyRequest().authenticated()
                 )
 
 
-                /*
-                 * Handle authentication and authorization errors.
-                 */
+                // -------------------------------------------------
+                // EXCEPTION HANDLING
+                // -------------------------------------------------
+
                 .exceptionHandling(exception -> exception
 
-                        /*
-                         * 401 - User is not authenticated.
-                         */
+                        // =================================================
+                        // 401 UNAUTHORIZED
+                        // =================================================
+
                         .authenticationEntryPoint(
                                 (request, response, authException) -> {
 
@@ -217,10 +271,10 @@ public class SecurityConfig {
                         )
 
 
-                        /*
-                         * 403 - User is authenticated but
-                         * does not have permission.
-                         */
+                        // =================================================
+                        // 403 FORBIDDEN
+                        // =================================================
+
                         .accessDeniedHandler(
                                 (request, response, accessDeniedException) -> {
 
@@ -244,10 +298,10 @@ public class SecurityConfig {
                 )
 
 
-                /*
-                 * JWT filter runs before Spring's
-                 * UsernamePasswordAuthenticationFilter.
-                 */
+                // -------------------------------------------------
+                // JWT FILTER
+                // -------------------------------------------------
+
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class

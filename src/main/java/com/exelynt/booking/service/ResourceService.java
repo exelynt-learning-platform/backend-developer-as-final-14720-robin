@@ -8,10 +8,11 @@ import com.exelynt.booking.repository.ResourceRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -21,10 +22,13 @@ public class ResourceService {
     private final ResourceRepository resourceRepository;
 
 
-    /*
-     * CREATE RESOURCE
-     */
-    public ResourceResponse createResource(ResourceRequest request) {
+    // ============================================================
+    // CREATE RESOURCE
+    // ============================================================
+
+    public ResourceResponse createResource(
+            ResourceRequest request
+    ) {
 
         Resource resource = Resource.builder()
                 .name(request.getName())
@@ -38,77 +42,109 @@ public class ResourceService {
                 )
                 .build();
 
-        Resource savedResource = resourceRepository.save(resource);
+        Resource savedResource =
+                resourceRepository.save(resource);
 
         return mapToResponse(savedResource);
     }
 
 
-    /*
-     * GET ALL RESOURCES
-     */
-    @Transactional(readOnly = true)
-    public List<ResourceResponse> getAllResources() {
+    // ============================================================
+    // GET ALL RESOURCES
+    // ============================================================
 
-        return resourceRepository.findAll()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+    @Transactional(readOnly = true)
+    public Page<ResourceResponse> getAllResources(
+            Pageable pageable
+    ) {
+
+        return resourceRepository
+                .findAll(pageable)
+                .map(this::mapToResponse);
     }
 
 
-    /*
-     * GET RESOURCE BY ID
-     */
-    @Transactional(readOnly = true)
-    public ResourceResponse getResourceById(Long id) {
+    // ============================================================
+    // GET RESOURCE BY ID
+    // ============================================================
 
-        Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Resource not found with id: " + id
-                        )
-                );
+    @Transactional(readOnly = true)
+    public ResourceResponse getResourceById(
+            Long id
+    ) {
+
+        Resource resource =
+                resourceRepository.findById(id)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Resource not found with id: "
+                                                + id
+                                )
+                        );
 
         return mapToResponse(resource);
     }
 
 
-    /*
-     * UPDATE RESOURCE
-     */
+    // ============================================================
+    // UPDATE RESOURCE
+    // ============================================================
+
     public ResourceResponse updateResource(
             Long id,
             ResourceRequest request
     ) {
 
-        Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Resource not found with id: " + id
-                        )
-                );
+        Resource resource =
+                resourceRepository.findById(id)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Resource not found with id: "
+                                                + id
+                                )
+                        );
 
-        resource.setName(request.getName());
-        resource.setDescription(request.getDescription());
-        resource.setType(request.getType());
-        resource.setLocation(request.getLocation());
-        resource.setPricePerHour(request.getPricePerHour());
+        resource.setName(
+                request.getName()
+        );
+
+        resource.setDescription(
+                request.getDescription()
+        );
+
+        resource.setType(
+                request.getType()
+        );
+
+        resource.setLocation(
+                request.getLocation()
+        );
+
+        resource.setPricePerHour(
+                request.getPricePerHour()
+        );
 
         if (request.getAvailable() != null) {
-            resource.setAvailable(request.getAvailable());
+
+            resource.setAvailable(
+                    request.getAvailable()
+            );
         }
 
-        Resource updatedResource = resourceRepository.save(resource);
+        Resource updatedResource =
+                resourceRepository.save(resource);
 
         return mapToResponse(updatedResource);
     }
 
 
-    /*
-     * DELETE RESOURCE
-     */
-    public void deleteResource(Long id) {
+    // ============================================================
+    // DELETE RESOURCE
+    // ============================================================
+
+    public void deleteResource(
+            Long id
+    ) {
 
         if (!resourceRepository.existsById(id)) {
 
@@ -121,19 +157,42 @@ public class ResourceService {
     }
 
 
-    /*
-     * ENTITY -> RESPONSE DTO
-     */
-    private ResourceResponse mapToResponse(Resource resource) {
+    // ============================================================
+    // ENTITY -> RESPONSE DTO
+    // ============================================================
+
+    private ResourceResponse mapToResponse(
+            Resource resource
+    ) {
 
         return ResourceResponse.builder()
+
                 .id(resource.getId())
+
                 .name(resource.getName())
+
                 .description(resource.getDescription())
+
                 .type(resource.getType())
+
                 .location(resource.getLocation())
-                .pricePerHour(resource.getPricePerHour())
-                .available(resource.isAvailable())
+
+                .pricePerHour(
+                        resource.getPricePerHour()
+                )
+
+                .available(
+                        resource.isAvailable()
+                )
+
+                .createdAt(
+                        resource.getCreatedAt()
+                )
+
+                .updatedAt(
+                        resource.getUpdatedAt()
+                )
+
                 .build();
     }
 }
