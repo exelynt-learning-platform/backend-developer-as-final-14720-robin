@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: resource-booking-system
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+    show-sql: true
+
+    open-in-view: false
+
+    properties:
+      hibernate:
+        format_sql: true
+
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: 3600000
+
+
+seed:
+  admin:
+    username: ${SEED_ADMIN_USERNAME}
+    password: ${SEED_ADMIN_PASSWORD}
+
+  user:
+    username: ${SEED_USER_USERNAME}
+    password: ${SEED_USER_PASSWORD}
+
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+
+  swagger-ui:
+    path: /swagger-ui.html
+
+    operations-sorter: method
+
+    tags-sorter: alpha
+
+  default-consumes-media-type: application/json
+
+  default-produces-media-type: application/json
